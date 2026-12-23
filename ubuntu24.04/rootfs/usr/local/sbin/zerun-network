@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+
+ip route replace 169.254.169.254 dev eth0
+
+# The kernel lists the host's resolvers here. A host that runs systemd-resolved
+# passes 127.0.0.53, which is no resolver inside the VM.
+rm -f /etc/resolv.conf
+grep '^nameserver' /proc/net/pnp | grep -v ' 127\.' > /etc/resolv.conf ||
+    printf 'nameserver %s\n' 1.1.1.1 8.8.8.8 > /etc/resolv.conf
