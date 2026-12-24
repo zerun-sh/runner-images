@@ -32,7 +32,7 @@ COPY rootfs/ /
 
 # The apt timers would lock apt while a job installs packages. Without the
 # .updated files, systemd rebuilds its caches at every boot.
-RUN systemctl enable docker.service zerun-runner.service \
+RUN systemctl enable docker.socket docker.service zerun-runner.service \
     && systemctl mask apt-daily.timer apt-daily-upgrade.timer e2scrub_reap.service \
     && install -d -o runner -g runner /opt/hostedtoolcache \
     && : > /etc/machine-id \

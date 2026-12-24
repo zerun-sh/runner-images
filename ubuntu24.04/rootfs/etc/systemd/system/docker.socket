@@ -1,0 +1,13 @@
+[Unit]
+Description=Docker socket
+
+[Socket]
+ListenStream=/run/docker.sock
+SocketMode=0660
+SocketGroup=docker
+# If Docker fails to start, the commands waiting for it fail too. Otherwise
+# systemd keeps starting Docker for them, and the job can hang.
+FlushPending=yes
+
+[Install]
+WantedBy=sockets.target

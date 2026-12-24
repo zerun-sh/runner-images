@@ -18,6 +18,8 @@ Firecracker boots the image as a disk, so `ENTRYPOINT` and `CMD` have no effect.
 
 The Zerun server has already registered the runner with GitHub, so the VM holds no registration token. The runner's output is in `vm.log` on the host.
 
+The runner does not wait for Docker, which starts at the same time. A step that needs Docker before it is up waits for it.
+
 ## Build
 
 ```bash
