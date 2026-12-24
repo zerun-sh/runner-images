@@ -1,7 +1,8 @@
 [Unit]
 Description=GitHub Actions runner
+# Docker starts alongside the runner. Its socket holds early requests until it is up.
 Wants=docker.service
-After=docker.service
+After=docker.socket
 # Firecracker ends a VM when its guest reboots, not when it powers off.
 SuccessAction=reboot-force
 FailureAction=reboot-force

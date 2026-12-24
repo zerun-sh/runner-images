@@ -1,11 +1,14 @@
 [Unit]
 Description=Docker
-Requires=containerd.service
-After=network.target containerd.service
+Requires=containerd.service docker.socket
+After=network.target containerd.service docker.socket
+# Every command that finds Docker down starts it. With systemd's limit, a job
+# that repairs Docker's configuration could not start it again.
+StartLimitIntervalSec=0
 
 [Service]
 Type=notify
-ExecStart=/usr/bin/dockerd --containerd=/run/containerd/containerd.sock
+ExecStart=/usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
 Delegate=yes
 KillMode=process
 LimitNOFILE=infinity
