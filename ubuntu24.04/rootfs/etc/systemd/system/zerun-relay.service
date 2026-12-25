@@ -1,0 +1,19 @@
+[Unit]
+Description=Zerun relay: the job's cache calls to the host, the rest to GitHub
+# An image built before a relay was released has none.
+ConditionPathExists=/usr/local/bin/zerun-relay
+Requires=zerun-network.service
+After=zerun-network.service
+Before=zerun-runner.service
+
+[Service]
+DynamicUser=yes
+ExecStart=/usr/local/bin/zerun-relay
+# Clients retry, so a crash costs a call, not the job.
+Restart=always
+RestartSec=200ms
+StandardOutput=journal+console
+StandardError=journal+console
+
+[Install]
+WantedBy=multi-user.target
