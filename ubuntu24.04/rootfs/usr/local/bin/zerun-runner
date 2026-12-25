@@ -6,21 +6,4 @@ metadata=http://169.254.169.254/latest
 token=$(curl -sSf --retry 5 --retry-connrefused -X PUT -H "X-metadata-token-ttl-seconds: 60" "$metadata/api/token")
 jit=$(curl -sSf --retry 5 --retry-connrefused -H "X-metadata-token: $token" "$metadata/meta-data/zerun/runner_jit_config")
 
-# Steps reach the results service through zerun-relay once it answers: our
-# runner build hands them ZERUN_RESULTS_URL as ACTIONS_RESULTS_URL. The
-# relay listens on the VM's own address, which containers reach through
-# their gateway. Without it, steps talk to GitHub, as on GitHub's runners.
-if [[ -x /usr/local/bin/zerun-relay ]]; then
-    address=$(ip -4 -o addr show dev eth0 | awk '{ split($4, a, "/"); print a[1]; exit }')
-    for _ in $(seq 30); do
-        if curl -sf --max-time 1 "http://$address:9717/_zerun/relay/health" >/dev/null; then
-            export ZERUN_RESULTS_URL="http://$address:9717/"
-            echo "zerun-runner: steps reach the results service through $ZERUN_RESULTS_URL"
-            break
-        fi
-        sleep 0.1
-    done
-    [[ -n "${ZERUN_RESULTS_URL:-}" ]] || echo "zerun-runner: the relay does not answer; steps talk to GitHub"
-fi
-
 exec ./run.sh --jitconfig "$jit"
