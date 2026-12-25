@@ -27,6 +27,8 @@ The image runs GitHub's runner built from its release tag with one patch, `ubunt
 
 The build checks that the patch is in the built `Runner.Worker.dll`. When a new runner release no longer takes the patch, the build fails and hosts keep the image they have: fix the patch, or ship without it by deleting the `COPY --from=runner` and `rm -rf /home/runner/bin` lines.
 
+The Runner watch workflow builds GitHub's newest runner release with the patch every day. It fails when a release no longer takes the patch, and notes when a newer runner is out.
+
 The relay comes from `downloads.zerun.sh/relay/<version>/`, checked against that release's `SHA256SUMS`. `ZERUN_RELAY_VERSION` picks one; the default, `latest`, takes the newest. An image built before any relay was released has none, and its jobs talk to GitHub.
 
 ## Build
