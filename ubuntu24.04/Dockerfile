@@ -49,7 +49,8 @@ RUN set -eu; mkdir /out; base=https://downloads.zerun.sh/relay; version=$ZERUN_R
     curl -fsSLO "$base/$version/$file"; \
     curl -fsSLO "$base/$version/SHA256SUMS"; \
     grep "  $file\$" SHA256SUMS | sha256sum -c -; \
-    tar -xzf "$file" -C /out zerun-relay
+    tar -xzf "$file" -C /out zerun-relay; \
+    grep -aq blob-host /out/zerun-relay || { echo "zerun-relay $version has no -blob-host, which zerun-relay.service passes."; exit 1; }
 
 FROM ghcr.io/actions/actions-runner:${RUNNER_VERSION}
 
