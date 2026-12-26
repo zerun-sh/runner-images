@@ -1,0 +1,32 @@
+diff --git a/src/Runner.Worker/Handlers/ContainerActionHandler.cs b/src/Runner.Worker/Handlers/ContainerActionHandler.cs
+index 099495c..cad1008 100644
+--- a/src/Runner.Worker/Handlers/ContainerActionHandler.cs
++++ b/src/Runner.Worker/Handlers/ContainerActionHandler.cs
+@@ -236,7 +236,10 @@ namespace GitHub.Runner.Worker.Handlers
+             }
+             if (systemConnection.Data.TryGetValue("ResultsServiceUrl", out var resultsUrl) && !string.IsNullOrEmpty(resultsUrl))
+             {
+-                Environment["ACTIONS_RESULTS_URL"] = resultsUrl;
++                // Zerun: steps reach the results service through zerun-relay, which
++                // serves cache calls from the host, when the VM started it.
++                var zerunResultsUrl = System.Environment.GetEnvironmentVariable("ZERUN_RESULTS_URL");
++                Environment["ACTIONS_RESULTS_URL"] = string.IsNullOrEmpty(zerunResultsUrl) ? resultsUrl : zerunResultsUrl;
+             }
+ 
+             if (ExecutionContext.Global.Variables.TryGetValue("actions_cache_mode", out var cacheMode) && !string.IsNullOrEmpty(cacheMode))
+diff --git a/src/Runner.Worker/Handlers/NodeScriptActionHandler.cs b/src/Runner.Worker/Handlers/NodeScriptActionHandler.cs
+index 85ff327..a04c3bf 100644
+--- a/src/Runner.Worker/Handlers/NodeScriptActionHandler.cs
++++ b/src/Runner.Worker/Handlers/NodeScriptActionHandler.cs
+@@ -70,7 +70,10 @@ namespace GitHub.Runner.Worker.Handlers
+             }
+             if (systemConnection.Data.TryGetValue("ResultsServiceUrl", out var resultsUrl) && !string.IsNullOrEmpty(resultsUrl))
+             {
+-                Environment["ACTIONS_RESULTS_URL"] = resultsUrl;
++                // Zerun: steps reach the results service through zerun-relay, which
++                // serves cache calls from the host, when the VM started it.
++                var zerunResultsUrl = System.Environment.GetEnvironmentVariable("ZERUN_RESULTS_URL");
++                Environment["ACTIONS_RESULTS_URL"] = string.IsNullOrEmpty(zerunResultsUrl) ? resultsUrl : zerunResultsUrl;
+             }
+ 
+             if (ExecutionContext.Global.Variables.GetBoolean("actions_uses_cache_service_v2") ?? false)

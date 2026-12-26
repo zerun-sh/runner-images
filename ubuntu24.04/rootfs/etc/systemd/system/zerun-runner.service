@@ -3,6 +3,11 @@ Description=GitHub Actions runner
 # Docker starts alongside the runner. Its socket holds early requests until it is up.
 Wants=docker.service
 After=docker.socket
+Requires=zerun-network.service
+After=zerun-network.service
+# The runner gives steps the relay's address only once it answers.
+Wants=zerun-relay.service
+After=zerun-relay.service
 # Firecracker ends a VM when its guest reboots, not when it powers off.
 SuccessAction=reboot-force
 FailureAction=reboot-force
@@ -11,7 +16,6 @@ FailureAction=reboot-force
 User=runner
 WorkingDirectory=/home/runner
 Environment=LANG=C.UTF-8 ImageOS=ubuntu24 AGENT_TOOLSDIRECTORY=/opt/hostedtoolcache
-ExecStartPre=+/usr/local/sbin/zerun-network
 ExecStart=/usr/local/bin/zerun-runner
 StandardOutput=journal+console
 StandardError=journal+console

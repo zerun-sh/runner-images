@@ -1,0 +1,42 @@
+name: Runner watch
+
+# Each day, builds GitHub's newest runner release with our patch, so we learn
+# that a release no longer takes it before we need that release. A failure
+# here does not touch the image hosts run: that one is built by Image.
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  newest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find the newest runner and the one we ship
+        id: versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          newest=$(gh api repos/actions/runner/releases/latest --jq .tag_name)
+          ours=$(sed -n 's/^ARG RUNNER_VERSION=//p' ubuntu24.04/Dockerfile)
+          echo "newest=${newest#v}" >> "$GITHUB_OUTPUT"
+          echo "Newest runner: ${newest#v}. Ours: $ours." >> "$GITHUB_STEP_SUMMARY"
+          if [[ "${newest#v}" != "$ours" ]]; then
+            echo "::notice::actions/runner ${newest#v} is out; the image ships $ours. Change RUNNER_VERSION in ubuntu24.04/Dockerfile."
+          fi
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # Only the stage that patches and builds the runner, for one
+      # architecture: the patch and the build are the same for both.
+      - name: Build the newest runner with our patch
+        env:
+          NEWEST: ${{ steps.versions.outputs.newest }}
+        run: |
+          docker buildx build --target runner --build-arg "RUNNER_VERSION=$NEWEST" ubuntu24.04 \
+            || { echo "::error::actions/runner $NEWEST does not build with ubuntu24.04/runner/results-url.patch. Update the patch before moving to it."; exit 1; }
