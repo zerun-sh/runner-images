@@ -8,3 +8,12 @@ ip route replace 169.254.169.254 dev eth0
 rm -f /etc/resolv.conf
 grep '^nameserver' /proc/net/pnp | grep -v ' 127\.' > /etc/resolv.conf ||
     printf 'nameserver %s\n' 1.1.1.1 8.8.8.8 > /etc/resolv.conf
+
+# Calls to port 9717, on any address, go to the relay, from steps and from
+# containers. Downloads from a cache in a bucket have an Azure name in the link.
+if [[ -x /usr/local/bin/zerun-relay ]]; then
+    for chain in OUTPUT PREROUTING; do
+        iptables -t nat -A "$chain" -p tcp --dport 9717 -j REDIRECT ||
+            echo "zerun-network: $chain does not send calls to the relay"
+    done
+fi
