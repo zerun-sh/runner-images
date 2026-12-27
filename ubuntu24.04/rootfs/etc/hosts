@@ -1,2 +1,4 @@
 127.0.0.1 localhost localhost.localdomain
 ::1 localhost ip6-localhost ip6-loopback
+# zerun-relay. The hyphen keeps this from being anyone's Azure storage account.
+127.0.0.1 zerun-cache.blob.core.windows.net

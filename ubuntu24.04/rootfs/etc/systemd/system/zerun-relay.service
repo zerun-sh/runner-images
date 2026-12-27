@@ -8,7 +8,7 @@ Before=zerun-runner.service
 
 [Service]
 DynamicUser=yes
-ExecStart=/usr/local/bin/zerun-relay
+ExecStart=/usr/local/bin/zerun-relay -blob-host=zerun-cache.blob.core.windows.net:9717
 # Clients retry, so a crash costs a call, not the job.
 Restart=always
 RestartSec=200ms
