@@ -17,6 +17,8 @@ Firecracker boots the image as a disk, so `ENTRYPOINT` and `CMD` have no effect.
 3. `zerun-runner.service`: reads the just-in-time runner config from `latest/meta-data/zerun/runner_jit_config` and starts the runner with it (`zerun-runner`). Once the relay answers, it sets `ZERUN_RESULTS_URL` to the relay's address on the VM's own IP;
 4. reboots when the runner exits, which ends the VM.
 
+A host with `agent.faststart` takes the job from GitHub while the VM boots. `zerun-runner` then starts `zerun-job` instead of the runner's listener. It gets the job from the agent over vsock and runs it with `Runner.Worker`. When the agent has no job for it, the listener starts as usual. The image's label `sh.zerun.faststart` tells the agent that the image can do this, and the version of its runner.
+
 The Zerun server has already registered the runner with GitHub, so the VM holds no registration token. The runner's output is in `vm.log` on the host.
 
 The runner does not wait for Docker, which starts at the same time. A step that needs Docker before it is up waits for it.
@@ -31,7 +33,7 @@ The Runner watch workflow builds GitHub's newest runner release with the patch e
 
 GitHub's cache client downloads in parallel only from a host that ends in `.blob.core.windows.net`. `/etc/hosts` gives the relay such a name, `zerun-cache.blob.core.windows.net`, and the relay offers it to `zerun-cache` for the links of the VM's own steps. A host uses it only with `azure_name: true` in its `cache.yaml`. Containers do not read the VM's `/etc/hosts`, so their links keep the VM's address. Nothing goes to Azure, and no account can take the name: Azure allows no hyphens in one.
 
-The relay comes from `downloads.zerun.sh/relay/<version>/`, checked against that release's `SHA256SUMS`. `ZERUN_RELAY_VERSION` picks one; the default, `latest`, takes the newest. The build fails if that release's relay does not have the `-blob-host` flag, or does not serve images. An image built before any relay was released has none, and its jobs talk to GitHub.
+The relay comes from `downloads.zerun.sh/relay/<version>/`, checked against that release's `SHA256SUMS`. `ZERUN_RELAY_VERSION` picks one; the default, `latest`, takes the newest. The build fails if that release's relay does not have the `-blob-host` flag, does not serve images, or comes without `zerun-job`.
 
 ## Images from Docker Hub
 

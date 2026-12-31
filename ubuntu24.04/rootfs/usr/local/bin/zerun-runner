@@ -5,6 +5,9 @@ metadata=http://169.254.169.254/latest
 
 token=$(curl -sSf --retry 5 --retry-connrefused -X PUT -H "X-metadata-token-ttl-seconds: 60" "$metadata/api/token")
 jit=$(curl -sSf --retry 5 --retry-connrefused -H "X-metadata-token: $token" "$metadata/meta-data/zerun/runner_jit_config")
+# Set when the agent takes the job while the VM boots. Firecracker gives a number
+# only as JSON.
+job_port=$(curl -sf -H "X-metadata-token: $token" -H "Accept: application/json" "$metadata/meta-data/zerun/job_vsock_port" || true)
 
 # Steps reach the results service through zerun-relay once it answers: our
 # runner build hands them ZERUN_RESULTS_URL as ACTIONS_RESULTS_URL. The
@@ -21,6 +24,14 @@ if [[ -x /usr/local/bin/zerun-relay ]]; then
         sleep 0.1
     done
     [[ -n "${ZERUN_RESULTS_URL:-}" ]] || echo "zerun-runner: the relay does not answer; steps talk to GitHub"
+fi
+
+# zerun-job runs the job that the agent took. It exits with 3 when the agent has
+# none, and GitHub's listener then waits for one.
+if [[ -n "$job_port" && -x /usr/local/bin/zerun-job ]]; then
+    status=0
+    zerun-job -port "$job_port" -runner /home/runner <<<"$jit" || status=$?
+    [[ $status -eq 3 ]] || exit "$status"
 fi
 
 exec ./run.sh --jitconfig "$jit"
