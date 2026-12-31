@@ -31,9 +31,7 @@ RUN case "$TARGETARCH" in amd64) rid=linux-x64 ;; arm64) rid=linux-arm64 ;; *) e
     && test -f ../_layout/bin/Runner.Worker.dll \
     && grep -aqP 'Z\x00E\x00R\x00U\x00N\x00_\x00R\x00E\x00S\x00U\x00L\x00T\x00S\x00_\x00U\x00R\x00L' ../_layout/bin/Runner.Worker.dll
 
-# zerun-relay, checked against the release's SHA256SUMS. Until a release has
-# one, "latest" finds none and the image has no relay: steps then talk to
-# GitHub directly, as on GitHub's runners.
+# zerun-relay and zerun-job, checked against the release's SHA256SUMS.
 FROM --platform=$BUILDPLATFORM ubuntu:24.04 AS relay
 ARG TARGETARCH
 ARG ZERUN_RELAY_VERSION
@@ -42,18 +40,23 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 RUN set -eu; mkdir /out; base=https://downloads.zerun.sh/relay; version=$ZERUN_RELAY_VERSION; \
     if [ "$version" = latest ]; then \
-        version=$(curl -fsSL "$base/latest") || { echo "No zerun-relay published yet; the image has none."; exit 0; }; \
+        version=$(curl -fsSL "$base/latest"); \
     fi; \
     file="zerun-relay-${version#v}-linux-$TARGETARCH.tar.gz"; \
     cd /tmp; \
     curl -fsSLO "$base/$version/$file"; \
     curl -fsSLO "$base/$version/SHA256SUMS"; \
     grep "  $file\$" SHA256SUMS | sha256sum -c -; \
-    tar -xzf "$file" -C /out zerun-relay; \
+    tar -xzf "$file" -C /out zerun-relay zerun-job; \
     grep -aq blob-host /out/zerun-relay || { echo "zerun-relay $version has no -blob-host, which zerun-relay.service passes."; exit 1; }; \
     grep -aq "too slow with an image" /out/zerun-relay || { echo "zerun-relay $version does not serve images, for which Docker asks it."; exit 1; }
 
 FROM ghcr.io/actions/actions-runner:${RUNNER_VERSION}
+ARG RUNNER_VERSION
+
+# Tells the host's agent that the image has zerun-job, and for which runner: with
+# agent.faststart the agent signs in to GitHub as this version.
+LABEL sh.zerun.faststart=$RUNNER_VERSION
 
 USER root
 
