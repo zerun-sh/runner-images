@@ -50,7 +50,8 @@ RUN set -eu; mkdir /out; base=https://downloads.zerun.sh/relay; version=$ZERUN_R
     curl -fsSLO "$base/$version/SHA256SUMS"; \
     grep "  $file\$" SHA256SUMS | sha256sum -c -; \
     tar -xzf "$file" -C /out zerun-relay; \
-    grep -aq blob-host /out/zerun-relay || { echo "zerun-relay $version has no -blob-host, which zerun-relay.service passes."; exit 1; }
+    grep -aq blob-host /out/zerun-relay || { echo "zerun-relay $version has no -blob-host, which zerun-relay.service passes."; exit 1; }; \
+    grep -aq "too slow with an image" /out/zerun-relay || { echo "zerun-relay $version does not serve images, for which Docker asks it."; exit 1; }
 
 FROM ghcr.io/actions/actions-runner:${RUNNER_VERSION}
 
@@ -83,6 +84,8 @@ COPY --from=compose /docker-compose /usr/local/lib/docker/cli-plugins/docker-com
 COPY --from=runner /runner/_layout/bin /tmp/runner-bin
 COPY --from=relay /out/ /usr/local/bin/
 COPY rootfs/ /
+# Not in rootfs, whose COPY would make root the owner of /home/runner.
+COPY --chown=runner:runner docker/ /home/runner/.docker/
 
 # Our build of the runner replaces GitHub's build of the same version.
 # The apt timers would lock apt while a job installs packages. Without the

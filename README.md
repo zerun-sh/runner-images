@@ -31,7 +31,14 @@ The Runner watch workflow builds GitHub's newest runner release with the patch e
 
 GitHub's cache client downloads in parallel only from a host that ends in `.blob.core.windows.net`. `/etc/hosts` gives the relay such a name, `zerun-cache.blob.core.windows.net`, and the relay offers it to `zerun-cache` for the links of the VM's own steps. A host uses it only with `azure_name: true` in its `cache.yaml`. Containers do not read the VM's `/etc/hosts`, so their links keep the VM's address. Nothing goes to Azure, and no account can take the name: Azure allows no hyphens in one.
 
-The relay comes from `downloads.zerun.sh/relay/<version>/`, checked against that release's `SHA256SUMS`. `ZERUN_RELAY_VERSION` picks one; the default, `latest`, takes the newest. The build fails if that release's relay does not have the `-blob-host` flag. An image built before any relay was released has none, and its jobs talk to GitHub.
+The relay comes from `downloads.zerun.sh/relay/<version>/`, checked against that release's `SHA256SUMS`. `ZERUN_RELAY_VERSION` picks one; the default, `latest`, takes the newest. The build fails if that release's relay does not have the `-blob-host` flag, or does not serve images. An image built before any relay was released has none, and its jobs talk to GitHub.
+
+## Images from Docker Hub
+
+Docker asks the relay for Docker Hub's images first, and the relay asks the host. A host that keeps them (`docker_hub` in its `cache.yaml`) serves them without a pull that counts towards Docker Hub's limit. When the relay or the host has no answer, Docker pulls from Docker Hub.
+
+- `/etc/docker/daemon.json` sets this for `docker pull` and `docker build`.
+- `/home/runner/.docker/buildx/buildkitd.default.toml` sets it for the builders of `docker buildx`, such as the one of `docker/setup-buildx-action`. A workflow that gives a builder its own configuration does not use this file.
 
 ## Build
 

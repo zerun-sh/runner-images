@@ -1,0 +1,6 @@
+# For builders of docker buildx, which run in a container: 172.17.0.1 is the VM
+# on Docker's default network, where zerun-relay answers.
+[registry."docker.io"]
+  mirrors = ["172.17.0.1:9717"]
+[registry."172.17.0.1:9717"]
+  http = true
